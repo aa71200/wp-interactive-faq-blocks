@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<ruleset name="Interactive FAQ Blocks">
+	<file>wp-interactive-faq-blocks.php</file>
+	<file>uninstall.php</file>
+	<file>includes</file>
+	<file>src</file>
+	<file>tests</file>
+	<arg value="sp"/>
+	<arg name="extensions" value="php"/>
+	<rule ref="WordPress-Extra"/>
+	<rule ref="WordPress.WP.I18n">
+		<properties><property name="text_domain" type="array"><element value="wp-interactive-faq-blocks"/></property></properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties><property name="prefixes" type="array"><element value="ifaq"/><element value="InteractiveFaq"/><element value="interactive_faq"/></property></properties>
+	</rule>
+</ruleset>

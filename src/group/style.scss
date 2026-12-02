@@ -1,0 +1,48 @@
+.wp-block-interactive-faq-group {
+	--ifaq-line: color-mix(in srgb, currentColor 23%, transparent);
+	--ifaq-panel: color-mix(in srgb, currentColor 4%, transparent);
+
+	.ifaq-tools { display: grid; gap: .85rem; margin-block-end: 1.15rem; }
+	.ifaq-search { display: grid; gap: .3rem; max-inline-size: 36rem; }
+	.ifaq-search input { font: inherit; color: inherit; background: transparent; border: 1px solid var(--ifaq-line); padding: .55rem .7rem; border-radius: .35rem; }
+	.ifaq-categories, .ifaq-bulk, .ifaq-vote, .ifaq-heading-row { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+	.ifaq-filter { border-radius: 2rem; }
+	button { color: inherit; font: inherit; cursor: pointer; }
+	button:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+	button:disabled { opacity: .65; cursor: default; }
+	button:not(.ifaq-trigger) { background: transparent; border: 1px solid var(--ifaq-line); padding: .38rem .68rem; }
+	button[aria-pressed="true"] { background: var(--ifaq-panel); box-shadow: inset 0 -2px currentColor; }
+	.ifaq-item { border: 1px solid var(--ifaq-line); border-radius: .45rem; overflow-wrap: anywhere; scroll-margin-block-start: 4rem; }
+	.ifaq-item + .ifaq-item { margin-block-start: .6rem; }
+	.ifaq-heading-row { padding: .65rem .9rem; justify-content: space-between; }
+	.ifaq-heading-row > h2, .ifaq-heading-row > h3, .ifaq-heading-row > h4 { margin: 0; flex: 1 1 12rem; }
+	.ifaq-trigger { display: flex; inline-size: 100%; gap: .6rem; justify-content: space-between; align-items: center; text-align: start; border: 0; background: transparent; padding: .25rem 0; }
+	.ifaq-trigger::after { content: ""; inline-size: .65rem; block-size: .55rem; background: currentColor; clip-path: polygon(0 20%, 100% 20%, 50% 80%); flex: none; }
+	.ifaq-trigger[aria-expanded="true"]::after { transform: rotate(180deg); }
+	.ifaq-static-heading { display: none; }
+	.ifaq-panel { padding: .25rem 1rem 1rem; }
+	.ifaq-panel > :first-child { margin-block-start: .35rem; }
+	.ifaq-panel pre { overflow-x: auto; }
+	.ifaq-copy-manual { inline-size: min(calc(100% - 1.8rem), 35rem); margin-inline: .9rem; }
+	.ifaq-vote { margin-block-start: 1rem; }
+	.ifaq-live { margin: 0; }
+	.ifaq-enhanced .ifaq-panel:not(.ifaq-open), &.ifaq-enhanced .ifaq-panel:not(.ifaq-open) { display: none; }
+	[hidden] { display: none !important; }
+	.ifaq-editor-item { border-block-end: 1px solid var(--ifaq-line); padding: .65em .9em; }
+}
+
+.wp-block-interactive-faq-group.is-style-minimal {
+	.ifaq-item { border: 0; border-block-end: 1px solid var(--ifaq-line); border-radius: 0; }
+	.ifaq-item + .ifaq-item { margin-block-start: 0; }
+}
+
+@media (scripting: enabled) {
+	.wp-block-interactive-faq-group .ifaq-panel:not(.ifaq-open) { display: none; }
+}
+
+@media (scripting: none) {
+	.wp-block-interactive-faq-group {
+		.ifaq-tools, .ifaq-trigger, .ifaq-copy, .ifaq-vote { display: none; }
+		.ifaq-static-heading { display: block; }
+	}
+}

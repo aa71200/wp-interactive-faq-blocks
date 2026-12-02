@@ -1,0 +1,100 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "interactive-faq/group",
+  "version": "1.0.0",
+  "title": "Interactive FAQ",
+  "category": "widgets",
+  "icon": "editor-help",
+  "description": "Build a searchable accordion from FAQ items.",
+  "textdomain": "wp-interactive-faq-blocks",
+  "allowedBlocks": [
+    "interactive-faq/item"
+  ],
+  "attributes": {
+    "anchor": {
+      "type": "string"
+    },
+    "headingLevel": {
+      "type": "number",
+      "enum": [
+        2,
+        3,
+        4
+      ],
+      "default": 3
+    },
+    "search": {
+      "type": "boolean",
+      "default": true
+    },
+    "categories": {
+      "type": "boolean",
+      "default": true
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "single",
+        "multi"
+      ],
+      "default": "single"
+    },
+    "bulk": {
+      "type": "boolean",
+      "default": false
+    },
+    "schema": {
+      "type": "boolean",
+      "default": false
+    },
+    "feedback": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "supports": {
+    "interactivity": true,
+    "color": {
+      "text": true,
+      "background": true,
+      "link": true
+    },
+    "typography": {
+      "fontSize": true,
+      "lineHeight": true
+    },
+    "spacing": {
+      "margin": true,
+      "padding": true
+    },
+    "align": [
+      "wide",
+      "full"
+    ],
+    "anchor": true,
+    "html": false
+  },
+  "styles": [
+    {
+      "name": "default",
+      "label": "Bordered",
+      "isDefault": true
+    },
+    {
+      "name": "minimal",
+      "label": "Minimal"
+    }
+  ],
+  "providesContext": {
+    "interactive-faq/headingLevel": "headingLevel"
+  },
+  "usesContext": [
+    "postId",
+    "postType"
+  ],
+  "editorScript": "file:./index.js",
+  "style": "file:./style-index.css",
+  "viewScriptModule": "file:./view.js",
+  "render": "file:./render.php"
+}

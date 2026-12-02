@@ -1,0 +1,63 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "interactive-faq/item",
+  "version": "1.0.0",
+  "title": "FAQ Item",
+  "category": "widgets",
+  "icon": "editor-help",
+  "description": "Add a question and a rich-text answer.",
+  "textdomain": "wp-interactive-faq-blocks",
+  "parent": [
+    "interactive-faq/group"
+  ],
+  "allowedBlocks": [
+    "core/paragraph",
+    "core/list",
+    "core/quote",
+    "core/code",
+    "core/buttons"
+  ],
+  "attributes": {
+    "itemId": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string",
+      "default": ""
+    },
+    "categoryLabel": {
+      "type": "string",
+      "default": ""
+    },
+    "anchor": {
+      "type": "string",
+      "default": ""
+    },
+    "headingLevel": {
+      "type": "number",
+      "enum": [
+        0,
+        2,
+        3,
+        4
+      ],
+      "default": 0
+    },
+    "defaultOpen": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "supports": {
+    "html": false,
+    "reusable": false
+  },
+  "usesContext": [
+    "postId",
+    "interactive-faq/headingLevel",
+    "interactive-faq/runtime"
+  ],
+  "editorScript": "file:./index.js",
+  "render": "file:./render.php"
+}

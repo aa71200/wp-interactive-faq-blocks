@@ -1,0 +1,10 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+parameters:
+    level: 6
+    phpVersion: 70400
+    paths:
+        - includes
+        - wp-interactive-faq-blocks.php
+        - uninstall.php
+        - src

@@ -1,0 +1,84 @@
+name: Interactive FAQ checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test -- --runInBand
+      - uses: actions/upload-artifact@v7
+        with:
+          name: block-build
+          path: build/
+          if-no-files-found: error
+
+  php:
+    needs: javascript
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.2', '8.3']
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ifaq-ci
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: ifaq_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      COMPOSER_ROOT_VERSION: 1.0.0
+      IFAQ_TEST_SUITE: /tmp/ifaq/wordpress-develop/tests/phpunit
+      IFAQ_TEST_CORE: /tmp/ifaq/wordpress
+      IFAQ_TEST_DB: ifaq_tests
+      IFAQ_TEST_DB_HOST: 127.0.0.1:3306
+      IFAQ_TEST_DB_PASSWORD: ifaq-ci
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: block-build
+          path: build/
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, dom, gd, mbstring, mysqli, xml, xmlwriter, zip
+          coverage: none
+          tools: composer:v2
+      - run: composer validate --strict
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: composer check-platform-reqs
+      - name: Install matching WordPress core and PHPUnit harness
+        run: |
+          mkdir -p /tmp/ifaq
+          git clone --depth 1 --branch 6.8.1 https://github.com/WordPress/wordpress-develop.git /tmp/ifaq/wordpress-develop
+          curl -fsSL --retry 3 https://wordpress.org/wordpress-6.8.1.tar.gz -o /tmp/ifaq/core.tar.gz
+          tar -xzf /tmp/ifaq/core.tar.gz -C /tmp/ifaq
+      - run: composer test
+      - run: composer lint
+      - run: composer analyse
