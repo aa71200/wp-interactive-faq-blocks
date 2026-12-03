@@ -80,25 +80,15 @@ final class Votes {
 
 	/** @return int|WP_Error */
 	private static function consume( string $hash, int $max, int $left ) {
-		global $wpdb;
-		$lock = 'ifaq-rate-' . substr( $hash, 0, 48 );
-		$key  = 'ifaq_rate_' . $hash;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Serialize the transient increment on both DB-backed and persistent caches.
-		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 1)', $lock ) ) ) {
+		$key      = 'ifaq_rate_' . $hash;
+		$existing = (int) get_transient( $key );
+		if ( $existing >= $max ) {
+			return $left;
+		}
+		if ( ! set_transient( $key, $existing + 1, $left ) ) {
 			return self::unavailable();
 		}
-		try {
-			$existing = (int) get_transient( $key );
-			if ( $existing >= $max ) {
-				return $left;
-			}
-			if ( ! set_transient( $key, $existing + 1, $left ) ) {
-				return self::unavailable();
-			}
-			return 0;
-		} finally {
-			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Release this request's quota lock.
-		}
+		return 0;
 	}
 
 	/** @return array{vote: string, duplicate: bool}|WP_Error */

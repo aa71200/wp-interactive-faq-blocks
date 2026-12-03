@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Interactive FAQ Blocks
  * Description: Native Gutenberg FAQ blocks with filters, deep links, structured data and helpfulness feedback.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.8
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later

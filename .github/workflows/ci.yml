@@ -50,7 +50,7 @@ jobs:
           --health-timeout=5s
           --health-retries=20
     env:
-      COMPOSER_ROOT_VERSION: 1.0.0
+      COMPOSER_ROOT_VERSION: 1.0.1
       IFAQ_TEST_SUITE: /tmp/ifaq/wordpress-develop/tests/phpunit
       IFAQ_TEST_CORE: /tmp/ifaq/wordpress
       IFAQ_TEST_DB: ifaq_tests
@@ -82,3 +82,68 @@ jobs:
       - run: composer test
       - run: composer lint
       - run: composer analyse
+
+  e2e:
+    needs: javascript
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ifaq-ci
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: ifaq_e2e
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: block-build
+          path: build/
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl, dom, gd, mbstring, mysqli, xml, xmlwriter, zip
+          coverage: none
+      - run: npm ci
+      - run: npx playwright-core install chromium --with-deps
+      - name: Provision WordPress 6.8.1 and run Playwright E2E
+        env:
+          IFAQ_QA_URL: http://127.0.0.1:8080
+          IFAQ_QA_USER: e2eadmin
+          IFAQ_QA_PASSWORD: e2e-password-ci-2026
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          mkdir -p /tmp/ifaq-site
+          curl -fsSL --retry 3 https://wordpress.org/wordpress-6.8.1.tar.gz -o /tmp/wp.tar.gz
+          tar -xzf /tmp/wp.tar.gz -C /tmp/ifaq-site --strip-components=1
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp-cli.phar
+          chmod +x /tmp/wp-cli.phar
+          ln -s "$GITHUB_WORKSPACE" /tmp/ifaq-site/wp-content/plugins/wp-interactive-faq-blocks
+          /tmp/wp-cli.phar config create --path=/tmp/ifaq-site --dbname=ifaq_e2e --dbuser=root --dbpass=ifaq-ci --dbhost=127.0.0.1:3306
+          /tmp/wp-cli.phar config set DISABLE_WP_CRON true --raw --path=/tmp/ifaq-site
+          /tmp/wp-cli.phar config set AUTOMATIC_UPDATER_DISABLED true --raw --path=/tmp/ifaq-site
+          /tmp/wp-cli.phar core install --path=/tmp/ifaq-site --url="$IFAQ_QA_URL" --title="Interactive FAQ E2E" --admin_user="$IFAQ_QA_USER" --admin_password="$IFAQ_QA_PASSWORD" --admin_email=admin@example.test --skip-email
+          /tmp/wp-cli.phar plugin activate wp-interactive-faq-blocks --path=/tmp/ifaq-site
+          php -S 127.0.0.1:8080 -t /tmp/ifaq-site >/tmp/wp-e2e-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS "$IFAQ_QA_URL/" >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          npm run test:e2e

@@ -49,9 +49,12 @@ final class Vote_Controller extends WP_REST_Controller {
 
 	/** @return bool|WP_Error */
 	public function authorize( WP_REST_Request $request ) {
-		$origin = $request->get_header( 'origin' );
-		$nonce  = $request->get_header( 'x-wp-nonce' );
-		if ( ( null !== $origin && ! self::same_origin( $origin ) ) || ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+		$nonce = $request->get_header( 'x-wp-nonce' );
+		if ( ! self::same_origin_request(
+			(string) ( $request->get_header( 'origin' ) ?? '' ),
+			(string) ( $request->get_header( 'referer' ) ?? '' ),
+			(string) ( $request->get_header( 'sec_fetch_site' ) ?? '' )
+		) || ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
 			return new WP_Error( 'ifaq_nonce_required', __( 'Refresh the voting session and try again.', 'wp-interactive-faq-blocks' ), array( 'status' => 403 ) );
 		}
 		return true;
@@ -59,9 +62,15 @@ final class Vote_Controller extends WP_REST_Controller {
 
 	public static function bootstrap(): void {
 		nocache_headers();
-		header( 'Cache-Control: private, no-store, max-age=0' );
+		if ( ! headers_sent() ) {
+			header( 'Cache-Control: private, no-store, max-age=0' );
+		}
 		// Admin AJAX keeps the current WordPress login session while minting the REST nonce.
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! self::same_origin( get_http_origin() ) ) {
+		$method     = isset( $_SERVER['REQUEST_METHOD'] ) && is_string( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( trim( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strictly compared to POST below.
+		$origin     = get_http_origin();
+		$referer    = wp_get_raw_referer();
+		$fetch_site = isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) && is_string( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ? trim( wp_unslash( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Verified against allowlist values below.
+		if ( 'POST' !== $method || ! self::same_origin_request( $origin, is_string( $referer ) ? $referer : '', $fetch_site ) ) {
 			wp_send_json_error( array( 'code' => 'ifaq_origin_required' ), 403 );
 		}
 		if ( ! Lifecycle::ready() || ( ! is_user_logged_in() && '' === Votes::browser_id() && ! Votes::set_browser() ) ) {
@@ -118,17 +127,35 @@ final class Vote_Controller extends WP_REST_Controller {
 		return $response;
 	}
 
-	private static function same_origin( string $origin ): bool {
-		$actual   = wp_parse_url( $origin );
-		$expected = wp_parse_url( home_url() );
-		if ( ! is_array( $actual ) || ! is_array( $expected ) || ! isset( $actual['scheme'], $actual['host'], $expected['scheme'], $expected['host'] )
-			|| isset( $actual['user'] ) || isset( $actual['pass'] ) || isset( $actual['query'] ) || isset( $actual['fragment'] )
-			|| ! in_array( $actual['path'] ?? '', array( '', '/' ), true ) ) {
+	private static function same_origin_request( string $origin, string $referer, string $fetch_site ): bool {
+		$normalized_fetch = strtolower( trim( $fetch_site ) );
+		if ( '' !== $normalized_fetch && ! in_array( $normalized_fetch, array( 'same-origin', 'none' ), true ) ) {
 			return false;
 		}
-		$port          = $actual['port'] ?? ( 'https' === $actual['scheme'] ? 443 : 80 );
-		$expected_port = $expected['port'] ?? ( 'https' === $expected['scheme'] ? 443 : 80 );
+		$trimmed_origin = trim( $origin );
+		if ( '' !== $trimmed_origin && ! self::same_origin( $trimmed_origin, true ) ) {
+			return false;
+		}
+		$trimmed_referer = trim( $referer );
+		if ( '' !== $trimmed_referer && ! self::same_origin( $trimmed_referer, false ) ) {
+			return false;
+		}
+		return true;
+	}
+
+	private static function same_origin( string $url, bool $strict_origin = true ): bool {
+		$actual   = wp_parse_url( $url );
+		$expected = wp_parse_url( home_url() );
+		if ( ! is_array( $actual ) || ! is_array( $expected ) || ! isset( $actual['scheme'], $actual['host'], $expected['scheme'], $expected['host'] )
+			|| isset( $actual['user'] ) || isset( $actual['pass'] ) ) {
+			return false;
+		}
+		if ( $strict_origin && ( isset( $actual['query'] ) || isset( $actual['fragment'] ) || ! in_array( $actual['path'] ?? '', array( '', '/' ), true ) ) ) {
+			return false;
+		}
+		$port          = $actual['port'] ?? ( 'https' === strtolower( $actual['scheme'] ) ? 443 : 80 );
+		$expected_port = $expected['port'] ?? ( 'https' === strtolower( $expected['scheme'] ) ? 443 : 80 );
 		return $port === $expected_port && 0 === strcasecmp( $actual['host'], $expected['host'] )
-			&& $actual['scheme'] === $expected['scheme'];
+			&& 0 === strcasecmp( $actual['scheme'], $expected['scheme'] );
 	}
 }

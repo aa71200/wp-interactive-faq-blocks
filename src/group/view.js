@@ -1,6 +1,36 @@
 import { getConfig, getContext, getElement, store, withSyncEvent } from '@wordpress/interactivity';
 import { beginVote, changeOpen, completeVote, expandVisible, focusTarget, isVisible, visibleItems } from './model';
 
+function textFromNode( node ) {
+	if ( node.nodeType === Node.TEXT_NODE ) {
+		return node.nodeValue || '';
+	}
+	if ( node.nodeType !== Node.ELEMENT_NODE || node.classList.contains( 'ifaq-vote' ) ) {
+		return '';
+	}
+	if ( node.tagName === 'BR' ) {
+		return ' ';
+	}
+	const separator = /^(?:P|LI|BLOCKQUOTE|PRE|DIV|UL|OL|H[1-6])$/.test( node.tagName ) ? ' ' : '';
+	const parts = [];
+	for ( const child of node.childNodes ) {
+		parts.push( textFromNode( child ) );
+	}
+	return separator + parts.join( '' ) + separator;
+}
+
+function indexGroupItems( group ) {
+	for ( const item of Object.values( group.items || {} ) ) {
+		if ( typeof item.text === 'string' ) {
+			continue;
+		}
+		const trigger = document.getElementById( item.trigger );
+		const panel = document.getElementById( item.panel );
+		const combined = `${ trigger ? trigger.textContent || '' : '' } ${ panel ? textFromNode( panel ) : '' }`;
+		item.text = combined.replace( /\s+/g, ' ' ).trim();
+	}
+}
+
 function focusQuestion( group, key, scroll = false ) {
 	const item = group.items[ key ];
 	if ( ! item ) {
@@ -93,7 +123,9 @@ store( 'interactive-faq', {
 	},
 	actions: {
 		search: withSyncEvent( ( event ) => {
-			getContext().group.query = event.currentTarget.value;
+			const { group } = getContext();
+			indexGroupItems( group );
+			group.query = event.currentTarget.value;
 		} ),
 		selectCategory() {
 			const { group, filterKey } = getContext();
@@ -169,7 +201,9 @@ store( 'interactive-faq', {
 	},
 	callbacks: {
 		initialize() {
-			getContext().group.enhanced = true;
+			const { group } = getContext();
+			indexGroupItems( group );
+			group.enhanced = true;
 			followHash();
 		},
 		selectManualLink() {

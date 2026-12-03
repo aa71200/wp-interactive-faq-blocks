@@ -52,6 +52,14 @@ final class FAQ_Test extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'Expand all', $html );
 		self::assertStringContainsString( 'id="shipping-2"', $html );
 		self::assertStringContainsString( 'Questions shown: 2', $html );
+		self::assertStringNotContainsString( 'ifaq-static-heading', $html );
+		self::assertSame( 1, preg_match( '/wp-block-interactive-faq-group[^>]+data-wp-context=(["\'])(.*?)\1/s', $html, $context_match ) );
+		$context = json_decode( html_entity_decode( $context_match[2], ENT_QUOTES, 'UTF-8' ), true );
+		self::assertIsArray( $context );
+		self::assertNotEmpty( $context['group']['items'] );
+		foreach ( $context['group']['items'] as $item_context ) {
+			self::assertArrayNotHasKey( 'text', $item_context );
+		}
 		self::assertStringNotContainsString( wp_create_nonce( 'wp_rest' ), $html );
 	}
 
@@ -166,6 +174,119 @@ final class FAQ_Test extends WP_UnitTestCase {
 			remove_filter( 'interactive_faq_vote_limits', $limit );
 			wp_set_current_user( 0 );
 		}
+	}
+
+	public function test_unified_origin_referer_and_fetch_site_policies(): void {
+		$content = $this->group( $this->item( self::FIRST, 'Returns', 'A full refund.' ), array( 'feedback' => true ) );
+		$public  = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => $content,
+			)
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+
+		$rest_cases = array(
+			array( array( 'Origin' => 'https://evil.example' ), 403 ),
+			array( array( 'Origin' => 'null' ), 403 ),
+			array( array( 'Sec-Fetch-Site' => 'cross-site' ), 403 ),
+			array( array( 'Referer' => 'https://evil.example/faq' ), 403 ),
+			array(
+				array(
+					'Sec-Fetch-Site' => 'same-origin',
+					'Referer'        => home_url( '/faq/' ),
+				),
+				201,
+			),
+		);
+		try {
+			foreach ( $rest_cases as $case ) {
+				list( $headers, $expected_status ) = $case;
+				$request                           = new WP_REST_Request( 'POST', '/interactive-faq/v1/vote' );
+				$request->set_header( 'Content-Type', 'application/json' );
+				$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+				foreach ( $headers as $name => $value ) {
+					$request->set_header( $name, $value );
+				}
+				$request->set_body(
+					wp_json_encode(
+						array(
+							'post_id' => $public,
+							'item_id' => self::FIRST,
+							'vote'    => 'yes',
+						)
+					)
+				);
+				self::assertSame( $expected_status, rest_do_request( $request )->get_status() );
+			}
+
+			// Verify AJAX nonce bootstrap applies identical Origin, Referer, and Sec-Fetch-Site checks.
+			$ajax_cases = array(
+				array( array( 'HTTP_ORIGIN' => 'https://evil.example' ), false ),
+				array( array( 'HTTP_ORIGIN' => 'null' ), false ),
+				array( array( 'HTTP_SEC_FETCH_SITE' => 'cross-site' ), false ),
+				array( array( 'HTTP_REFERER' => 'https://evil.example/faq' ), false ),
+				array(
+					array(
+						'HTTP_SEC_FETCH_SITE' => 'same-origin',
+						'HTTP_REFERER'        => home_url( '/faq/' ),
+					),
+					true,
+				),
+				array( array(), true ),
+			);
+			foreach ( $ajax_cases as $ajax_case ) {
+				list( $server_headers, $expected_success ) = $ajax_case;
+				$payload                                   = $this->run_bootstrap( $server_headers );
+				self::assertSame( $expected_success, $payload['success'] );
+			}
+		} finally {
+			wp_set_current_user( 0 );
+		}
+	}
+
+	/**
+	 * @param array<string, string> $headers Simulated HTTP headers.
+	 * @return array<string, mixed>
+	 */
+	private function run_bootstrap( array $headers ): array {
+		$keys    = array( 'REQUEST_METHOD', 'HTTP_ORIGIN', 'HTTP_REFERER', 'HTTP_SEC_FETCH_SITE' );
+		$backup  = array();
+		$die     = static function (): void {
+			throw new \RuntimeException( 'ifaq_ajax_done' );
+		};
+		$handler = static fn() => $die;
+		foreach ( $keys as $key ) {
+			if ( array_key_exists( $key, $_SERVER ) ) {
+				$backup[ $key ] = $_SERVER[ $key ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Test backup of request globals.
+			}
+			unset( $_SERVER[ $key ] );
+		}
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		foreach ( $headers as $header => $value ) {
+			$_SERVER[ $header ] = $value;
+		}
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $handler );
+		ob_start();
+		try {
+			\InteractiveFaq\Vote_Controller::bootstrap();
+		} catch ( \RuntimeException $exception ) {
+			self::assertSame( 'ifaq_ajax_done', $exception->getMessage() );
+		} finally {
+			$json = (string) ob_get_clean();
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_die_ajax_handler', $handler );
+			foreach ( $keys as $key ) {
+				unset( $_SERVER[ $key ] );
+				if ( array_key_exists( $key, $backup ) ) {
+					$_SERVER[ $key ] = $backup[ $key ];
+				}
+			}
+		}
+		$decoded = json_decode( $json, true );
+		self::assertIsArray( $decoded );
+		return $decoded;
 	}
 
 	/** @param array<string, mixed> $attributes Group options. */

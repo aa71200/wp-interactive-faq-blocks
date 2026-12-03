@@ -38,7 +38,6 @@ $ifaq_item = Blocks::get_item( $block, $ifaq_key );
 				data-wp-on--click="actions.toggle" data-wp-on--keydown="actions.moveFocus">
 				<span><?php echo $ifaq_question; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Question passed through wp_kses() above. ?></span>
 			</button>
-			<span class="ifaq-static-heading"><?php echo $ifaq_question; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Question passed through wp_kses() above. ?></span>
 		</<?php echo esc_html( $ifaq_heading ); ?>>
 		<button class="ifaq-copy" type="button" data-wp-on--click="actions.copyLink"><?php esc_html_e( 'Copy link', 'wp-interactive-faq-blocks' ); ?></button>
 		<span class="screen-reader-text" role="status" aria-live="polite" data-wp-text="state.copyMessage"></span>

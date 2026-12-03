@@ -5,7 +5,7 @@ function matches( item, words, category ) {
 	if ( ! item || ( category && item.category !== category ) ) {
 		return false;
 	}
-	const text = normalize( item.text );
+	const text = normalize( item.text || '' );
 	return words.every( ( word ) => text.includes( word ) );
 }
 

@@ -16,17 +16,19 @@
 	.ifaq-item + .ifaq-item { margin-block-start: .6rem; }
 	.ifaq-heading-row { padding: .65rem .9rem; justify-content: space-between; }
 	.ifaq-heading-row > h2, .ifaq-heading-row > h3, .ifaq-heading-row > h4 { margin: 0; flex: 1 1 12rem; }
-	.ifaq-trigger { display: flex; inline-size: 100%; gap: .6rem; justify-content: space-between; align-items: center; text-align: start; border: 0; background: transparent; padding: .25rem 0; }
-	.ifaq-trigger::after { content: ""; inline-size: .65rem; block-size: .55rem; background: currentColor; clip-path: polygon(0 20%, 100% 20%, 50% 80%); flex: none; }
-	.ifaq-trigger[aria-expanded="true"]::after { transform: rotate(180deg); }
-	.ifaq-static-heading { display: none; }
+	.ifaq-trigger { display: flex; inline-size: 100%; gap: .6rem; justify-content: space-between; align-items: center; text-align: start; border: 0; background: transparent; padding: 0; cursor: text; }
 	.ifaq-panel { padding: .25rem 1rem 1rem; }
 	.ifaq-panel > :first-child { margin-block-start: .35rem; }
 	.ifaq-panel pre { overflow-x: auto; }
 	.ifaq-copy-manual { inline-size: min(calc(100% - 1.8rem), 35rem); margin-inline: .9rem; }
 	.ifaq-vote { margin-block-start: 1rem; }
 	.ifaq-live { margin: 0; }
-	.ifaq-enhanced .ifaq-panel:not(.ifaq-open), &.ifaq-enhanced .ifaq-panel:not(.ifaq-open) { display: none; }
+	.ifaq-enhanced, &.ifaq-enhanced {
+		.ifaq-panel:not(.ifaq-open) { display: none; }
+		.ifaq-trigger { cursor: pointer; padding: .25rem 0; }
+		.ifaq-trigger::after { content: ""; inline-size: .65rem; block-size: .55rem; background: currentColor; clip-path: polygon(0 20%, 100% 20%, 50% 80%); flex: none; }
+		.ifaq-trigger[aria-expanded="true"]::after { transform: rotate(180deg); }
+	}
 	[hidden] { display: none !important; }
 	.ifaq-editor-item { border-block-end: 1px solid var(--ifaq-line); padding: .65em .9em; }
 }
@@ -42,7 +44,8 @@
 
 @media (scripting: none) {
 	.wp-block-interactive-faq-group {
-		.ifaq-tools, .ifaq-trigger, .ifaq-copy, .ifaq-vote { display: none; }
-		.ifaq-static-heading { display: block; }
+		.ifaq-tools, .ifaq-copy, .ifaq-vote { display: none; }
+		.ifaq-trigger { cursor: text; padding: 0; }
+		.ifaq-trigger::after { display: none; }
 	}
 }

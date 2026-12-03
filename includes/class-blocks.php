@@ -10,7 +10,7 @@ namespace InteractiveFaq;
 use WP_Block;
 
 /**
- * @phpstan-type Item array{id: string, anchor: string, trigger: string, panel: string, text: string, category: string, label: string, open: bool}
+ * @phpstan-type Item array{id: string, anchor: string, trigger: string, panel: string, category: string, label: string, open: bool}
  * @phpstan-type Model array{items: array<string, Item>, open: list<string>, mode: string, query: string, category: string, votes: object, copy: object, enhanced: bool, postId: int}
  */
 final class Blocks {
@@ -90,7 +90,6 @@ final class Blocks {
 			'anchor'   => $anchor,
 			'trigger'  => self::anchor( '', $key . '-trigger' ),
 			'panel'    => self::anchor( '', $key . '-answer' ),
-			'text'     => $plain_question . ' ' . $plain_answer,
 			'category' => '' === $label ? '' : 'c-' . ( '' !== $category ? $category : sha1( $label ) ),
 			'label'    => $label,
 			'open'     => true === ( $attributes['defaultOpen'] ?? false ),

@@ -15,6 +15,18 @@ test( 'search matches question and answer words with the selected category', () 
 	expect( isVisible( group(), 'missing' ) ).toBe( false );
 } );
 
+test( 'search handles items without pre-populated text safely', () => {
+	const sparse = {
+		items: { plain: { category: 'orders' } },
+		query: '',
+		category: '',
+		mode: 'single',
+		open: [],
+	};
+	expect( visibleItems( sparse ) ).toEqual( [ 'plain' ] );
+	expect( isVisible( { ...sparse, query: 'refund' }, 'plain' ) ).toBe( false );
+} );
+
 test( 'single-open replaces the current item and clicking again closes it', () => {
 	expect( changeOpen( group( { open: [ 'refunds' ] } ), 'shipping' ) ).toEqual( [ 'shipping' ] );
 	expect( changeOpen( group( { open: [ 'refunds' ] } ), 'refunds' ) ).toEqual( [] );
