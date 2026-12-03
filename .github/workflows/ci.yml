@@ -126,17 +126,19 @@ jobs:
           IFAQ_QA_PASSWORD: e2e-password-ci-2026
           PHP_CLI_SERVER_WORKERS: 4
         run: |
-          mkdir -p /tmp/ifaq-site
+          mkdir -p /tmp/ifaq-site /tmp/wpcli
           curl -fsSL --retry 3 https://wordpress.org/wordpress-6.8.1.tar.gz -o /tmp/wp.tar.gz
           tar -xzf /tmp/wp.tar.gz -C /tmp/ifaq-site --strip-components=1
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp-cli.phar
-          chmod +x /tmp/wp-cli.phar
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wpcli/wp-cli.phar
+          chmod +x /tmp/wpcli/wp-cli.phar
           ln -s "$GITHUB_WORKSPACE" /tmp/ifaq-site/wp-content/plugins/wp-interactive-faq-blocks
-          /tmp/wp-cli.phar config create --path=/tmp/ifaq-site --dbname=ifaq_e2e --dbuser=root --dbpass=ifaq-ci --dbhost=127.0.0.1:3306
-          /tmp/wp-cli.phar config set DISABLE_WP_CRON true --raw --path=/tmp/ifaq-site
-          /tmp/wp-cli.phar config set AUTOMATIC_UPDATER_DISABLED true --raw --path=/tmp/ifaq-site
-          /tmp/wp-cli.phar core install --path=/tmp/ifaq-site --url="$IFAQ_QA_URL" --title="Interactive FAQ E2E" --admin_user="$IFAQ_QA_USER" --admin_password="$IFAQ_QA_PASSWORD" --admin_email=admin@example.test --skip-email
-          /tmp/wp-cli.phar plugin activate wp-interactive-faq-blocks --path=/tmp/ifaq-site
+          /tmp/wpcli/wp-cli.phar config create --path=/tmp/ifaq-site --dbname=ifaq_e2e --dbuser=root --dbpass=ifaq-ci --dbhost=127.0.0.1:3306
+          /tmp/wpcli/wp-cli.phar config set WP_HOME "'http://127.0.0.1:8080'" --raw --path=/tmp/ifaq-site
+          /tmp/wpcli/wp-cli.phar config set WP_SITEURL "'http://127.0.0.1:8080'" --raw --path=/tmp/ifaq-site
+          /tmp/wpcli/wp-cli.phar config set DISABLE_WP_CRON true --raw --path=/tmp/ifaq-site
+          /tmp/wpcli/wp-cli.phar config set AUTOMATIC_UPDATER_DISABLED true --raw --path=/tmp/ifaq-site
+          /tmp/wpcli/wp-cli.phar core install --path=/tmp/ifaq-site --url="$IFAQ_QA_URL" --title="Interactive FAQ E2E" --admin_user="$IFAQ_QA_USER" --admin_password="$IFAQ_QA_PASSWORD" --admin_email=admin@example.test --skip-email
+          /tmp/wpcli/wp-cli.phar plugin activate wp-interactive-faq-blocks --path=/tmp/ifaq-site
           php -S 127.0.0.1:8080 -t /tmp/ifaq-site >/tmp/wp-e2e-server.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
@@ -146,4 +148,4 @@ jobs:
             fi
             sleep 1
           done
-          npm run test:e2e
+          npm run test:e2e || { cat /tmp/wp-e2e-server.log || true; exit 1; }
