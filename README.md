@@ -1,5 +1,7 @@
 # Interactive FAQ Blocks
 
+[![Interactive FAQ checks](https://github.com/aa71200/wp-interactive-faq-blocks/actions/workflows/ci.yml/badge.svg)](https://github.com/aa71200/wp-interactive-faq-blocks/actions/workflows/ci.yml)
+
 Write and maintain FAQs in the WordPress block editor. On the public page, a native WordPress Interactivity API module adds search, category filters, accordion state, and links to individual questions.
 
 ## Install
