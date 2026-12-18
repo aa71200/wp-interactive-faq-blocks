@@ -2,13 +2,13 @@
 
 [![Interactive FAQ checks](https://github.com/aa71200/wp-interactive-faq-blocks/actions/workflows/ci.yml/badge.svg)](https://github.com/aa71200/wp-interactive-faq-blocks/actions/workflows/ci.yml)
 
-Native Gutenberg FAQ blocks built on the WordPress Interactivity API (`viewScriptModule`) — featuring live client-side search, category filters, single/multi accordion modes, deep-link anchors, optional `FAQPage` JSON-LD, and rate-limited helpfulness voting.
+Native Gutenberg FAQ blocks built on the WordPress Interactivity API (`viewScriptModule`), with live client-side search, category filters, single/multi accordion modes, deep-link anchors, optional `FAQPage` JSON-LD, and rate-limited helpfulness voting.
 
 ## Key design choices
 
 - **Cache-friendly voting:** Rendered FAQ HTML contains no REST nonce or user state, so full-page caches work normally. When a visitor votes, JS fetches a fresh `wp_rest` nonce via AJAX (`interactive_faq_vote_nonce`) and posts to `POST /interactive-faq/v1/vote`.
 - **Abuse & origin protection:** Both endpoints validate `Origin` / `Referer` / `Sec-Fetch-Site`, enforce per-visitor (signed 180-day `HttpOnly` cookie or WP user ID) and per-IP transient rate limits (configurable via `interactive_faq_vote_limits`), and deduplicate with an InnoDB unique key.
-- **No content lock-in:** Answers support core blocks (paragraphs, lists, quotes, code, buttons) and keep rendering cleanly even if the plugin is deactivated.
+- **No content lock-in:** Answers support core blocks (paragraphs, lists, quotes, code, buttons) and still render even if the plugin is deactivated.
 
 ```mermaid
 sequenceDiagram
@@ -28,7 +28,7 @@ sequenceDiagram
 | Block | Key Attributes |
 | --- | --- |
 | `interactive-faq/group` | `headingLevel` (`3`), `mode` (`single` / `multi`), `search` (`true`), `categories` (`true`), `bulk` (`false`), `schema` (`false`), `feedback` (`false`), `anchor` |
-| `interactive-faq/item` | `question`, `categoryLabel`, `anchor`, `defaultOpen`, `headingLevel` (`0` inherit or `2`–`4`), `itemId` (auto-assigned UUID) |
+| `interactive-faq/item` | `question`, `categoryLabel`, `anchor`, `defaultOpen`, `headingLevel` (`0` inherit or `2` to `4`), `itemId` (auto-assigned UUID) |
 
 *Note on `schema`:* Outputs one `FAQPage` JSON-LD block in `wp_footer` (filterable via `interactive_faq_schema_enabled`), keeping in mind Google Search retired FAQ rich results in 2026.
 
